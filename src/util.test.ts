@@ -11,6 +11,7 @@ describe('hex', () => {
 describe('time', () => {
 	it('should be accurate', () => {
 		expect(splitTime('asdf000123z')[0]).toEqual('asdf');
+		expect(splitTime('asdf000123z')[1].getTime() / 1000).toEqual(49391);
 		expect(joinTime(...splitTime('asdf000123z'))).toEqual('asdf000123z');
 	});
 });
