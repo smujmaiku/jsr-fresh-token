@@ -7,6 +7,16 @@ export function fromHex(value: string): Uint8Array {
 	);
 }
 
+export function fromTTL(ttl: number, now = new Date()): Date {
+	return new Date(ttl * 1000 + now.getTime());
+}
+
+export function toTTL(value: number | Date, now = new Date()): number {
+	if (typeof value === 'number') return toTTL(new Date(value * 1000), now);
+	const expires = (value.getTime() - now.getTime()) / 1000;
+	return expires > 0 ? Math.floor(expires) : 0;
+}
+
 /** Split off time from value */
 export function splitTime(value: string): [string, Date] {
 	const data = value.slice(0, -TIME_PAD);
