@@ -3,7 +3,7 @@ import { joinTime, splitTime } from '@smujdev/fresh-token/util';
 
 const te = new TextEncoder();
 
-async function sign(payload: string, secret: Uint8Array) {
+async function sign(payload: string, secret: Uint8Array): Promise<string> {
 	const jwt = await new CompactSign(te.encode(payload))
 		.setProtectedHeader({ alg: 'HS256' })
 		.sign(secret);
@@ -19,7 +19,10 @@ export async function encodeJWS(
 	return await sign(payload, secret);
 }
 
-export async function decodeJWS(jws: string, secret: Uint8Array) {
+export async function decodeJWS(
+	jws: string,
+	secret: Uint8Array,
+): Promise<string> {
 	const payload = atob(jws.split('.')[0]);
 
 	if (jws !== await sign(payload, secret)) {
