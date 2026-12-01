@@ -1,5 +1,5 @@
 import { CompactSign } from '@panva/jose';
-import { joinTime, splitTime } from '@smujdev/fresh-token/util';
+import { joinTime, splitTime } from './util.ts';
 
 const te = new TextEncoder();
 
