@@ -1,5 +1,6 @@
 import { Cookie, deleteCookie, getCookies, setCookie } from '@std/http/cookie';
-import { decodeJWS } from './jws.ts';
+import { decodeJWSWithMeta, encodeJWS } from './jws.ts';
+import { toTTL } from '@smujdev/fresh-token/util';
 
 /** Fresh-ish Context */
 export interface Context<S> {
@@ -30,10 +31,10 @@ async function decodeToken(
 	value: string,
 	secret: Uint8Array,
 	type: 'jws',
-): Promise<string | undefined> {
+): Promise<[string, Date] | undefined> {
 	switch (type) {
 		case 'jws':
-			return await decodeJWS(value, secret).catch(() => undefined);
+			return await decodeJWSWithMeta(value, secret).catch(() => undefined);
 	}
 }
 
@@ -90,11 +91,11 @@ export function tokenMiddleware<
 		// Read header
 		const header = readHeaderToken(ctx, headerName, headerPrefix);
 		if (header) {
-			const payload = await decodeToken(
+			let [payload] = await decodeToken(
 				header,
 				secret,
 				tokenType,
-			);
+			) || [];
 			Reflect.set(ctx.state, stateName, payload);
 			return ctx.next();
 		}
@@ -108,8 +109,15 @@ export function tokenMiddleware<
 				status: 303,
 				headers: { location: url.pathname + url.search + url.hash },
 			});
+
+			let [, expires] = await decodeToken(
+				token,
+				secret,
+				tokenType,
+			) || [];
+
 			setCookie(res.headers, {
-				maxAge: 600, // Ten minutes
+				maxAge: toTTL(expires || 0),
 				httpOnly: true,
 				secure: true,
 				sameSite: 'Lax',

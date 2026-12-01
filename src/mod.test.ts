@@ -18,7 +18,7 @@ async function fromResponse(
 
 describe('tokenMiddleware', () => {
 	it('should set state', async () => {
-		using _time = new FakeTime(100);
+		using _time = new FakeTime(1000);
 		const url = new URL(
 			'https://mock.smuj.dev/path?id=1&_t=bW9jazAwMDAwMGE.Fk7F_stz-UkB2LT9LlW2ZwuBJD5iMdDTOXR3e52ML90',
 		);
@@ -44,7 +44,7 @@ describe('tokenMiddleware', () => {
 				status: 303,
 				headers: {
 					'set-cookie':
-						'monster=bW9jazAwMDAwMGE.Fk7F_stz-UkB2LT9LlW2ZwuBJD5iMdDTOXR3e52ML90; Secure; HttpOnly; Max-Age=600; SameSite=Lax; Path=/',
+						'monster=bW9jazAwMDAwMGE.Fk7F_stz-UkB2LT9LlW2ZwuBJD5iMdDTOXR3e52ML90; Secure; HttpOnly; Max-Age=9; SameSite=Lax; Path=/',
 					location: '/path?id=1',
 				},
 			},
