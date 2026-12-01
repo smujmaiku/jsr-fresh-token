@@ -1,5 +1,5 @@
 import { CompactSign } from '@panva/jose';
-import { joinTime, splitTime } from './util.ts';
+import { fromTTL, joinTime, splitTime } from './util.ts';
 
 const te = new TextEncoder();
 
@@ -13,16 +13,17 @@ async function sign(payload: string, secret: Uint8Array): Promise<string> {
 export async function encodeJWS(
 	value: string,
 	secret: Uint8Array,
-	ttl = 600,
+	ttl = 600 as number | Date,
 ): Promise<string> {
-	const payload = joinTime(value, Date.now() + ttl * 1000);
+	const expires = ttl instanceof Date ? ttl : fromTTL(ttl);
+	const payload = joinTime(value, expires);
 	return await sign(payload, secret);
 }
 
-export async function decodeJWS(
+export async function decodeJWSWithMeta(
 	jws: string,
 	secret: Uint8Array,
-): Promise<string> {
+): Promise<[string, Date]> {
 	const payload = atob(jws.split('.')[0]);
 
 	if (jws !== await sign(payload, secret)) {
@@ -32,5 +33,12 @@ export async function decodeJWS(
 	const [data, expires] = splitTime(payload);
 	if (expires.getTime() < Date.now()) throw new Error('Expired data');
 
-	return data;
+	return [data, expires];
+}
+
+export async function decodeJWS(
+	jws: string,
+	secret: Uint8Array,
+): Promise<string> {
+	return (await decodeJWSWithMeta(jws, secret))[0];
 }
