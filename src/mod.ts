@@ -37,11 +37,11 @@ async function decodeToken(
 	}
 }
 
-export interface TokenOptions {
+export interface TokenOptions<K extends string> {
 	/** Jose Secret */
 	secret: Uint8Array;
 	/** State key */
-	state: string;
+	state: K;
 	/** Param key */
 	param: string;
 	/** Cookie name */
@@ -70,10 +70,10 @@ export interface TokenOptions {
 
 /** Token middleware */
 export function tokenMiddleware<
-	K extends PropertyKey,
-	S extends Partial<Record<K, string>> & Record<PropertyKey, never>,
+	S extends object,
+	const K extends Extract<keyof S, string>,
 >(
-	opts: TokenOptions,
+	opts: TokenOptions<K>,
 ): Middleware<S> {
 	const {
 		secret,
