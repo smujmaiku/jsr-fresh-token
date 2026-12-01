@@ -13,8 +13,20 @@ export type Middleware<S> = (ctx: Context<S>) => Promise<Response>;
 
 export type TokenType = 'jws';
 
+/** Read header token */
+export function readHeaderToken(
+	ctx: Context<unknown>,
+	name: false | string,
+	prefix: string,
+) {
+	if (!name) return undefined;
+	const header = ctx.req.headers.get(name);
+	if (!header?.startsWith(`${prefix} `)) return undefined;
+	return header.slice(prefix.length + 1).trim();
+}
+
 /** Decode cookie from type */
-async function decodeCookie(
+async function decodeToken(
 	value: string,
 	secret: Uint8Array,
 	type: 'jws',
@@ -44,6 +56,16 @@ export interface TokenOptions {
 	 * @default "jws"
 	 */
 	type?: TokenType;
+	/**
+	 * Header name
+	 * @default "Authorization"
+	 */
+	header?: false | string;
+	/**
+	 * Header prefix
+	 * @default "Bearer"
+	 */
+	headerPrefix?: string;
 }
 
 /** Token middleware */
@@ -60,12 +82,25 @@ export function tokenMiddleware<
 		cookie: cookieName,
 		cookieOptions = {},
 		type: tokenType = 'jws',
+		header: headerName = 'Authorization',
+		headerPrefix = 'Bearer',
 	} = opts;
 
 	return (async (ctx: Context<S>) => {
-		const token = ctx.url.searchParams.get(paramName);
+		// Read header
+		const header = readHeaderToken(ctx, headerName, headerPrefix);
+		if (header) {
+			const payload = await decodeToken(
+				header,
+				secret,
+				tokenType,
+			);
+			Reflect.set(ctx.state, stateName, payload);
+			return ctx.next();
+		}
 
 		// Set and redirect
+		const token = ctx.url.searchParams.get(paramName);
 		if (token) {
 			const url = new URL(ctx.url.toString());
 			url.searchParams.delete(paramName);
@@ -87,7 +122,7 @@ export function tokenMiddleware<
 		}
 
 		const cookies = getCookies(ctx.req.headers);
-		const payload = await decodeCookie(
+		const payload = await decodeToken(
 			`${cookies[cookieName]}`,
 			secret,
 			tokenType,
