@@ -18,7 +18,7 @@ export function readHeaderToken(
 	ctx: Context<unknown>,
 	name: false | string,
 	prefix: string,
-) {
+): string | undefined {
 	if (!name) return undefined;
 	const header = ctx.req.headers.get(name);
 	if (!header?.startsWith(`${prefix} `)) return undefined;
