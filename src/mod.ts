@@ -152,11 +152,11 @@ export function tokenMiddleware<
 		}
 
 		const cookies = getCookies(ctx.req.headers);
-		const payload = await decodeToken(
+		const [payload] = await decodeToken(
 			`${cookies[cookieName]}`,
 			secret,
 			tokenType,
-		);
+		) || [];
 		Reflect.set(ctx.state, stateName, payload);
 
 		// Render page
