@@ -49,6 +49,85 @@ describe('tokenMiddleware', () => {
 				},
 			},
 		);
+		expect(ctx.state).toEqual({});
+	});
+
+	it('should read wsProtocol', async () => {
+		using _time = new FakeTime(1000);
+		const url = new URL(
+			'https://mock.smuj.dev/ws',
+		);
+		const ctx: Context<{ uid?: string }> = {
+			url,
+			req: new Request(url, {
+				headers: {
+					'Upgrade': 'websocket',
+					'Sec-WebSocket-Protocol':
+						'_t-bW9jazAwMDAwMGE.Fk7F_stz-UkB2LT9LlW2ZwuBJD5iMdDTOXR3e52ML90',
+				},
+			}),
+			state: {},
+			next: () => new Response(null),
+		};
+
+		expect(
+			await fromResponse(
+				await tokenMiddleware<{ uid?: string }, 'uid'>({
+					secret,
+					cookie: 'monster',
+					param: '_t',
+					state: 'uid',
+					wsPrefix: '_t-',
+				})(ctx),
+			),
+		).toEqual(
+			{
+				text: null,
+				status: 200,
+				headers: {},
+			},
+		);
+		expect(ctx.state).toEqual({
+			uid: 'mock',
+		});
+	});
+
+	it('should read bearer', async () => {
+		using _time = new FakeTime(1000);
+		const url = new URL(
+			'https://mock.smuj.dev/ws',
+		);
+		const ctx: Context<{ uid?: string }> = {
+			url,
+			req: new Request(url, {
+				headers: {
+					'Authorization':
+						'Bearer bW9jazAwMDAwMGE.Fk7F_stz-UkB2LT9LlW2ZwuBJD5iMdDTOXR3e52ML90',
+				},
+			}),
+			state: {},
+			next: () => new Response(null),
+		};
+
+		expect(
+			await fromResponse(
+				await tokenMiddleware<{ uid?: string }, 'uid'>({
+					secret,
+					cookie: 'monster',
+					param: '_t',
+					state: 'uid',
+				})(ctx),
+			),
+		).toEqual(
+			{
+				text: null,
+				status: 200,
+				headers: {},
+			},
+		);
+		expect(ctx.state).toEqual({
+			uid: 'mock',
+		});
 	});
 
 	it('should remint', async () => {
@@ -84,5 +163,6 @@ describe('tokenMiddleware', () => {
 				},
 			},
 		);
+		expect(ctx.state).toEqual({});
 	});
 });
