@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import { expect } from '@std/expect';
-import { decodeJWS, encodeJWS } from '@smujdev/fresh-token/jws';
 import { FakeTime } from 'jsr:@std/testing/time';
+import { decodeJWS, encodeJWS } from './jws.ts';
 
 const secret = new Uint8Array([1, 2, 3, 4]);
 

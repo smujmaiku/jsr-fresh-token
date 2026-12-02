@@ -1,6 +1,6 @@
 import { Cookie, deleteCookie, getCookies, setCookie } from '@std/http/cookie';
 import { decodeJWSWithMeta, encodeJWS } from './jws.ts';
-import { toTTL } from '@smujdev/fresh-token/util';
+import { toTTL } from './util.ts';
 
 /** Fresh-ish Context */
 export interface Context<S> {
