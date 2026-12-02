@@ -38,6 +38,18 @@ async function decodeToken(
 	}
 }
 
+async function encodeToken(
+	payload: string,
+	secret: Uint8Array,
+	expires: Date,
+	type: 'jws',
+): Promise<string | undefined> {
+	switch (type) {
+		case 'jws':
+			return await encodeJWS(payload, secret, expires).catch(() => undefined);
+	}
+}
+
 export interface TokenOptions<K extends string> {
 	/** Jose Secret */
 	secret: Uint8Array;
@@ -67,6 +79,8 @@ export interface TokenOptions<K extends string> {
 	 * @default "Bearer"
 	 */
 	headerPrefix?: string;
+	/** Remint incoming tokens before they are used and saved */
+	remint?: (payload: string) => string | Promise<string>;
 }
 
 /** Token middleware */
@@ -85,6 +99,7 @@ export function tokenMiddleware<
 		type: tokenType = 'jws',
 		header: headerName = 'Authorization',
 		headerPrefix = 'Bearer',
+		remint: remintCallback,
 	} = opts;
 
 	return (async (ctx: Context<S>) => {
@@ -96,12 +111,15 @@ export function tokenMiddleware<
 				secret,
 				tokenType,
 			) || [];
+			if (payload && remintCallback) {
+				payload = await remintCallback(payload);
+			}
 			Reflect.set(ctx.state, stateName, payload);
 			return ctx.next();
 		}
 
 		// Set and redirect
-		const token = ctx.url.searchParams.get(paramName);
+		let token = ctx.url.searchParams.get(paramName);
 		if (token) {
 			const url = new URL(ctx.url.toString());
 			url.searchParams.delete(paramName);
@@ -110,11 +128,15 @@ export function tokenMiddleware<
 				headers: { location: url.pathname + url.search + url.hash },
 			});
 
-			let [, expires] = await decodeToken(
+			let [payload, expires] = await decodeToken(
 				token,
 				secret,
 				tokenType,
 			) || [];
+			if (payload && expires && remintCallback) {
+				payload = await remintCallback(payload);
+				token = await encodeToken(payload, secret, expires, tokenType) || '';
+			}
 
 			setCookie(res.headers, {
 				maxAge: toTTL(expires || 0),

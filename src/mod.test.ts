@@ -50,4 +50,39 @@ describe('tokenMiddleware', () => {
 			},
 		);
 	});
+
+	it('should remint', async () => {
+		using _time = new FakeTime(1000);
+		const url = new URL(
+			'https://mock.smuj.dev/path?id=1&_t=bW9jazAwMDAwMGE.Fk7F_stz-UkB2LT9LlW2ZwuBJD5iMdDTOXR3e52ML90',
+		);
+		const ctx: Context<{ uid?: string }> = {
+			url,
+			req: new Request(url),
+			state: {},
+			next: () => new Response(null),
+		};
+
+		expect(
+			await fromResponse(
+				await tokenMiddleware<{ uid?: string }, 'uid'>({
+					secret,
+					cookie: 'monster',
+					param: '_t',
+					state: 'uid',
+					remint: (p) => `${p}.more`,
+				})(ctx),
+			),
+		).toEqual(
+			{
+				text: null,
+				status: 303,
+				headers: {
+					'set-cookie':
+						'monster=bW9jay5tb3JlMDAwMDAwYQ.LAoa5_QWfTNq1q7oF_seYGJ3CGPDE_v5Bf_bKJG28XE; Secure; HttpOnly; Max-Age=9; SameSite=Lax; Path=/',
+					location: '/path?id=1',
+				},
+			},
+		);
+	});
 });
