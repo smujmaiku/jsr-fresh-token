@@ -26,6 +26,20 @@ export function readHeaderToken(
 	return header.slice(prefix.length + 1).trim();
 }
 
+export function readWsToken(
+	ctx: Context<unknown>,
+	wsPrefix: false | string,
+): string | undefined {
+	if (!wsPrefix) return undefined;
+	const isWs = ctx.req.headers.get('Upgrade') === 'websocket';
+	if (!isWs) return undefined;
+	const wsProtos = ctx.req.headers.get('Sec-WebSocket-Protocol')?.split(',');
+	if (!wsProtos) return undefined;
+	const wsProto = wsProtos.map((v) => v.trim())
+		.filter((v) => v && wsPrefix && v.startsWith(wsPrefix))[0];
+	return wsProto?.slice(wsPrefix.length);
+}
+
 /** Decode cookie from type */
 async function decodeToken(
 	value: string,
@@ -57,6 +71,8 @@ export interface TokenOptions<K extends string> {
 	state: K;
 	/** Param key */
 	param: string;
+	/** Websocket protocol prefix (`token-`) */
+	wsPrefix?: false | string;
 	/** Cookie name */
 	cookie: string;
 	/**
@@ -94,6 +110,7 @@ export function tokenMiddleware<
 		secret,
 		state: stateName,
 		param: paramName,
+		wsPrefix = false,
 		cookie: cookieName,
 		cookieOptions = {},
 		type: tokenType = 'jws',
@@ -103,8 +120,9 @@ export function tokenMiddleware<
 	} = opts;
 
 	return (async (ctx: Context<S>) => {
-		// Read header
-		const header = readHeaderToken(ctx, headerName, headerPrefix);
+		// Read headers
+		const header = readWsToken(ctx, wsPrefix) ||
+			readHeaderToken(ctx, headerName, headerPrefix);
 		if (header) {
 			let [payload] = await decodeToken(
 				header,
