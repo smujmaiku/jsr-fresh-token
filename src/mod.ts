@@ -121,8 +121,8 @@ export function tokenMiddleware<
 
 	return (async (ctx: Context<S>) => {
 		// Read headers
-		const header = readWsToken(ctx, wsPrefix) ||
-			readHeaderToken(ctx, headerName, headerPrefix);
+		const wsToken = readWsToken(ctx, wsPrefix);
+		const header = wsToken || readHeaderToken(ctx, headerName, headerPrefix);
 		if (header) {
 			let [payload] = await decodeToken(
 				header,
@@ -133,7 +133,14 @@ export function tokenMiddleware<
 				payload = await remintCallback(payload);
 			}
 			Reflect.set(ctx.state, stateName, payload);
-			return ctx.next();
+
+			const res = await ctx.next();
+
+			const wsAccept = res.headers.get('Sec-Websocket-Accept');
+			if (wsAccept && wsToken && !res.headers.get('Sec-WebSocket-Protocol')) {
+				res.headers.set('Sec-WebSocket-Protocol', `${wsPrefix}${wsToken}`);
+			}
+			return res;
 		}
 
 		// Set and redirect
