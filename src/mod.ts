@@ -136,8 +136,10 @@ export function tokenMiddleware<
 
 			const res = await ctx.next();
 
-			const wsAccept = res.headers.get('Sec-Websocket-Accept');
-			if (wsAccept && wsToken && !res.headers.get('Sec-WebSocket-Protocol')) {
+			if (
+				res.status === 101 && wsToken &&
+				!res.headers.get('Sec-WebSocket-Protocol')
+			) {
 				res.headers.set('Sec-WebSocket-Protocol', `${wsPrefix}${wsToken}`);
 			}
 			return res;
